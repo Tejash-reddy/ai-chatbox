@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Instrument+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --surface: #f5f5f4;
+      --surface2: #eeeeec;
+      --border: rgba(0,0,0,0.08);
+      --border-md: rgba(0,0,0,0.14);
+      --text: #1a1a18;
+      --muted: #6b6b67;
+      --accent: #5B5CF6;
+      --accent-hover: #4a4bd8;
+      --accent-soft: #eef0ff;
+      --user-bubble: #5B5CF6;
+      --user-text: #fff;
+      --ai-bubble: #f5f5f4;
+      --ai-text: #1a1a18;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --success: #16a34a;
+      --radius: 18px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #131312;
+        --surface: #1e1e1c;
+        --surface2: #272724;
+        --border: rgba(255,255,255,0.08);
+        --border-md: rgba(255,255,255,0.14);
+        --text: #f0f0ec;
+        --muted: #9a9a94;
+        --accent: #7c7df8;
+        --accent-hover: #9394f9;
+        --accent-soft: #1e1e40;
+        --user-bubble: #5B5CF6;
+        --user-text: #fff;
+        --ai-bubble: #1e1e1c;
+        --ai-text: #f0f0ec;
+        --danger: #f87171;
+        --danger-bg: #2a1515;
+        --danger-border: #7f1d1d;
+        --success: #4ade80;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    /* ── Layout ── */
+    .app-wrap {
+      width: 100%;
+      max-width: 760px;
+      height: min(700px, 94vh);
+      display: flex;
+      flex-direction: column;
+      border: 0.5px solid var(--border-md);
+      border-radius: 20px;
+      overflow: hidden;
+      background: var(--bg);
+      box-shadow: 0 4px 40px rgba(0,0,0,0.07);
+    }
+
+    /* ── Header ── */
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 0.5px solid var(--border);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 10px; }
+
+    .ai-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #5B5CF6 0%, #8B8CF8 100%);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 16px; flex-shrink: 0;
+    }
+
+    .header-info h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 15px; font-weight: 600;
+      color: var(--text); line-height: 1.2;
+    }
+
+    .status-line {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 11px; color: var(--success);
+    }
+
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--success);
+    }
+
+    .header-actions { display: flex; gap: 6px; }
+
+    .icon-btn {
+      width: 33px; height: 33px;
+      border-radius: 8px;
+      border: 0.5px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 16px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .icon-btn:hover { background: var(--surface); color: var(--text); }
+
+    /* ── Config Panel ── */
+    .config-panel {
+      border-bottom: 0.5px solid var(--border);
+      background: var(--surface);
+      padding: 0 20px;
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.25s ease, padding 0.25s;
+      flex-shrink: 0;
+    }
+    .config-panel.open { max-height: 120px; padding: 14px 20px; }
+
+    .config-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .config-row:last-child { margin-bottom: 0; }
+
+    .config-label {
+      font-size: 11px; font-weight: 500; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.05em;
+      min-width: 62px;
+    }
+
+    .config-input {
+      flex: 1; height: 30px;
+      border-radius: 8px;
+      border: 0.5px solid var(--border-md);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: 'Instrument Sans', sans-serif;
+      padding: 0 10px; outline: none;
+    }
+    .config-input:focus { border-color: var(--accent); }
+
+    .config-save-btn {
+      height: 30px; padding: 0 14px;
+      border-radius: 8px;
+      border: 0.5px solid var(--accent);
+      background: transparent; color: var(--accent);
+      font-size: 12px; font-family: 'Instrument Sans', sans-serif;
+      cursor: pointer; transition: background 0.15s; white-space: nowrap;
+    }
+    .config-save-btn:hover { background: var(--accent-soft); }
+
+    /* ── Messages ── */
+    .messages-area {
+      flex: 1; overflow-y: auto;
+      padding: 20px 20px 8px;
+      display: flex; flex-direction: column; gap: 14px;
+      scroll-behavior: smooth;
+    }
+    .messages-area::-webkit-scrollbar { width: 4px; }
+    .messages-area::-webkit-scrollbar-track { background: transparent; }
+    .messages-area::-webkit-scrollbar-thumb { background: var(--border-md); border-radius: 4px; }
+
+    .msg-group {
+      display: flex; flex-direction: column; gap: 3px;
+      animation: msgIn 0.2s ease-out;
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(7px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .msg-group.user { align-items: flex-end; }
+    .msg-group.ai   { align-items: flex-start; }
+
+    .msg-sender {
+      font-size: 11px; color: var(--muted);
+      margin-bottom: 2px; padding: 0 4px;
+    }
+
+    .bubble {
+      max-width: 74%; padding: 10px 14px;
+      border-radius: var(--radius);
+      font-size: 14px; line-height: 1.6;
+      word-break: break-word; white-space: pre-wrap;
+    }
+    .bubble.user {
+      background: var(--user-bubble); color: var(--user-text);
+      border-bottom-right-radius: 5px;
+    }
+    .bubble.ai {
+      background: var(--ai-bubble); color: var(--ai-text);
+      border: 0.5px solid var(--border);
+      border-bottom-left-radius: 5px;
+    }
+    .bubble.error {
+      background: var(--danger-bg); color: var(--danger);
+      border-color: var(--danger-border); font-size: 13px;
+    }
+
+    .timestamp {
+      font-size: 10px; color: var(--muted);
+      opacity: 0.6; padding: 0 4px;
+    }
+
+    /* Typing */
+    .typing-bubble {
+      background: var(--ai-bubble);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius); border-bottom-left-radius: 5px;
+      padding: 13px 16px;
+      display: flex; gap: 4px; align-items: center;
+    }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--muted);
+      animation: bounce 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40%           { transform: translateY(-5px); opacity: 1; }
+    }
+
+    /* Empty state */
+    .empty-state {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 10px; text-align: center; padding: 2rem;
+    }
+    .empty-icon { font-size: 40px; opacity: 0.2; color: var(--accent); }
+    .empty-state h2 {
+      font-family: 'Syne', sans-serif; font-size: 16px;
+      font-weight: 600; color: var(--text);
+    }
+    .empty-state p { font-size: 13px; color: var(--muted); max-width: 240px; line-height: 1.6; }
+
+    .quick-prompts {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      justify-content: center; margin-top: 10px;
+    }
+    .qp-btn {
+      font-size: 12px; padding: 6px 13px;
+      border-radius: 20px;
+      border: 0.5px solid var(--border-md);
+      background: var(--bg); color: var(--muted);
+      cursor: pointer; font-family: 'Instrument Sans', sans-serif;
+      transition: all 0.15s;
+    }
+    .qp-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+    /* ── Input Bar ── */
+    .input-bar {
+      padding: 12px 16px 14px;
+      border-top: 0.5px solid var(--border);
+      background: var(--bg); flex-shrink: 0;
+    }
+    .input-wrap {
+      display: flex; align-items: flex-end; gap: 8px;
+      border: 0.5px solid var(--border-md);
+      border-radius: 14px;
+      padding: 8px 8px 8px 14px;
+      background: var(--surface);
+      transition: border-color 0.15s;
+    }
+    .input-wrap:focus-within { border-color: var(--accent); }
+
+    #msg-input {
+      flex: 1; border: none; outline: none;
+      background: transparent;
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 14px; color: var(--text);
+      resize: none; max-height: 120px; min-height: 22px; line-height: 1.5;
+    }
+    #msg-input::placeholder { color: var(--muted); opacity: 0.6; }
+
+    .send-btn {
+      width: 34px; height: 34px; border-radius: 10px;
+      border: none; background: var(--accent); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 17px; flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .send-btn:hover { background: var(--accent-hover); }
+    .send-btn:active { transform: scale(0.92); }
+    .send-btn:disabled { background: var(--border-md); cursor: not-allowed; }
+
+    .footer-note {
+      text-align: center; font-size: 10.5px;
+      color: var(--muted); opacity: 0.5; margin-top: 6px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%);
+      background: var(--text); color: var(--bg);
+      padding: 7px 16px; border-radius: 10px;
+      font-size: 12px; font-family: 'Instrument Sans', sans-serif;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s; z-index: 999;
+    }
+    #toast.show { opacity: 1; }
+
+    /* Mobile */
+    @media (max-width: 520px) {
+      body { padding: 0; }
+      .app-wrap {
+        height: 100vh; border-radius: 0;
+        border-left: none; border-right: none;
+      }
+      .bubble { max-width: 88%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-wrap" role="main">
+
+  <!-- Header -->
+  <header class="chat-header">
+    <div class="header-left">
+      <div class="ai-avatar" aria-hidden="true"><i class="ti ti-robot"></i></div>
+      <div class="header-info">
+        <h1>AI Assistant</h1>
+        <div class="status-line">
+          <span class="status-dot"></span>
+          <span id="status-text">Ready</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="config-toggle" title="Configure server" aria-label="Configure server">
+        <i class="ti ti-settings" aria-hidden="true"></i>
+      </button>
+      <button class="icon-btn" id="clear-btn" title="Clear conversation" aria-label="Clear conversation">
+        <i class="ti ti-trash" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Config Panel -->
+  <div class="config-panel" id="config-panel" aria-label="Server configuration">
+    <div class="config-row">
+      <span class="config-label">Endpoint</span>
+      <input class="config-input" id="endpoint-input" type="url"
+        placeholder="https://your-server.com/v1/chat/completions" autocomplete="off" />
+    </div>
+    <div class="config-row">
+      <span class="config-label">API Key</span>
+      <input class="config-input" id="apikey-input" type="password"
+        placeholder="sk-••••••••" autocomplete="off" />
+      <button class="config-save-btn" id="save-config">Save</button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="messages-area" id="messages-area" aria-live="polite" aria-label="Conversation">
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon"><i class="ti ti-message-chatbot" aria-hidden="true"></i></div>
+      <h2>Start a conversation</h2>
+      <p>Configure your server endpoint above, then type a message to begin.</p>
+      <div class="quick-prompts">
+        <button class="qp-btn" onclick="fillAndSend('What can you help me with?')">What can you help me with?</button>
+        <button class="qp-btn" onclick="fillAndSend('Write me a haiku about code')">Write a haiku about code</button>
+        <button class="qp-btn" onclick="fillAndSend('Explain quantum computing simply')">Explain quantum computing</button>
+        <button class="qp-btn" onclick="fillAndSend('Give me a fun fact')">Give me a fun fact</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input Bar -->
+  <div class="input-bar">
+    <div class="input-wrap">
+      <textarea id="msg-input" rows="1"
+        placeholder="Type a message… (Enter to send, Shift+Enter for newline)"
+        aria-label="Message input"></textarea>
+      <button class="send-btn" id="send-btn" aria-label="Send message">
+        <i class="ti ti-arrow-up" aria-hidden="true"></i>
+      </button>
+    </div>
+    <p class="footer-note">Connected to your AI server · click ⚙ to configure</p>
+  </div>
+
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const messagesArea = document.getElementById('messages-area');
+  const emptyState   = document.getElementById('empty-state');
+  const msgInput     = document.getElementById('msg-input');
+  const sendBtn      = document.getElementById('send-btn');
+  const configPanel  = document.getElementById('config-panel');
+  const endpointInput = document.getElementById('endpoint-input');
+  const apikeyInput  = document.getElementById('apikey-input');
+  const statusText   = document.getElementById('status-text');
+  const toast        = document.getElementById('toast');
+
+  // Load saved config
+  const cfg = {
+    endpoint: localStorage.getItem('ai_endpoint') || '',
+    apiKey:   localStorage.getItem('ai_apikey')   || ''
+  };
+  endpointInput.value = cfg.endpoint;
+  apikeyInput.value   = cfg.apiKey;
+
+  let history   = [];
+  let isLoading = false;
+
+  // ── Config ──────────────────────────────────────────────
+  document.getElementById('config-toggle').addEventListener('click', () => {
+    configPanel.classList.toggle('open');
+  });
+
+  document.getElementById('save-config').addEventListener('click', () => {
+    cfg.endpoint = endpointInput.value.trim();
+    cfg.apiKey   = apikeyInput.value.trim();
+    localStorage.setItem('ai_endpoint', cfg.endpoint);
+    localStorage.setItem('ai_apikey',   cfg.apiKey);
+    configPanel.classList.remove('open');
+    showToast('Configuration saved ✓');
+  });
+
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    history = [];
+    messagesArea.querySelectorAll('.msg-group, .typing-wrap').forEach(el => el.remove());
+    emptyState.style.display = '';
+    showToast('Conversation cleared');
+  });
+
+  // ── Toast ────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  // ── Helpers ──────────────────────────────────────────────
+  function getTime() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function addMessage(role, text, isError = false) {
+    emptyState.style.display = 'none';
+    const group = document.createElement('div');
+    group.className = `msg-group ${role}`;
+
+    const sender = document.createElement('div');
+    sender.className = 'msg-sender';
+    sender.textContent = role === 'user' ? 'You' : 'AI';
+
+    const bubble = document.createElement('div');
+    bubble.className = `bubble ${role}${isError ? ' error' : ''}`;
+    bubble.textContent = text;
+
+    const ts = document.createElement('div');
+    ts.className = 'timestamp';
+    ts.textContent = getTime();
+
+    group.append(sender, bubble, ts);
+    messagesArea.appendChild(group);
+    messagesArea.scrollTop = messagesArea.scrollHeight;
+    return group;
+  }
+
+  function showTyping() {
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-group ai typing-wrap';
+
+    const sender = document.createElement('div');
+    sender.className = 'msg-sender';
+    sender.textContent = 'AI';
+
+    const tb = document.createElement('div');
+    tb.className = 'typing-bubble';
+    tb.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+
+    wrap.append(sender, tb);
+    messagesArea.appendChild(wrap);
+    messagesArea.scrollTop = messagesArea.scrollHeight;
+    return wrap;
+  }
+
+  // ── Send ─────────────────────────────────────────────────
+  async function sendMessage(text) {
+    text = text.trim();
+    if (!text || isLoading) return;
+
+    if (!cfg.endpoint) {
+      configPanel.classList.add('open');
+      endpointInput.focus();
+      showToast('Please set your server endpoint first');
+      return;
+    }
+
+    isLoading = true;
+    sendBtn.disabled = true;
+    msgInput.value = '';
+    msgInput.style.height = '';
+    statusText.textContent = 'Thinking…';
+
+    history.push({ role: 'user', content: text });
+    addMessage('user', text);
+    const typingEl = showTyping();
+
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (cfg.apiKey) headers['Authorization'] = `Bearer ${cfg.apiKey}`;
+
+      const res = await fetch(cfg.endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ messages: history, stream: false })
+      });
+
+      typingEl.remove();
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Server returned ${res.status}: ${errText.slice(0, 200)}`);
+      }
+
+      const data = await res.json();
+
+      // Support multiple response formats
+      let reply = '';
+      if (data.choices?.[0]) {
+        reply = data.choices[0].message?.content ?? data.choices[0].text ?? '';
+      } else if (Array.isArray(data.content)) {
+        reply = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+      } else if (typeof data.content === 'string') {
+        reply = data.content;
+      } else if (data.message) {
+        reply = typeof data.message === 'string' ? data.message : JSON.stringify(data.message);
+      } else if (data.response) {
+        reply = data.response;
+      } else {
+        reply = JSON.stringify(data, null, 2);
+      }
+
+      history.push({ role: 'assistant', content: reply });
+      addMessage('ai', reply);
+      statusText.textContent = 'Ready';
+
+    } catch (err) {
+      typingEl.remove();
+      history.pop();
+      addMessage('ai', `Error: ${err.message}`, true);
+      statusText.textContent = 'Error';
+    }
+
+    isLoading = false;
+    sendBtn.disabled = false;
+    msgInput.focus();
+  }
+
+  function fillAndSend(text) {
+    msgInput.value = text;
+    sendMessage(text);
+  }
+
+  // ── Events ───────────────────────────────────────────────
+  sendBtn.addEventListener('click', () => sendMessage(msgInput.value));
+
+  msgInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage(msgInput.value);
+    }
+  });
+
+  msgInput.addEventListener('input', () => {
+    msgInput.style.height = 'auto';
+    msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px';
+  });
+</script>
+</body>
+</html>
